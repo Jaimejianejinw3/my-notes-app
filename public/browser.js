@@ -19,7 +19,7 @@ function video(u) {
   let id = null;
   if (host === 'youtu.be') id = u.pathname.slice(1);
   if (host === 'youtube.com') id = u.searchParams.get('v') || (u.pathname.match(/^\/shorts\/([\w-]+)/) || [])[1];
-  return /^[\w-]{11}$/.test(id || '') ? 'https://www.youtube-nocookie.com/embed/' + id : null;
+  return /^[\w-]{11}$/.test(id || '') ? 'https://youtube-nocookie.com' + id : null;
 }
 
 function openBrowser(start) {
@@ -112,8 +112,7 @@ function openBrowser(start) {
       const name = host.replace(/^(www|m)\./, '');
       if (!player && !parsed.pathname.startsWith('/embed') && BLOCKED.some(d => name === d || name.endsWith('.' + d))) return blockedPage(t, name);
       const frame = make('iframe');
-      frame.allow = 'fullscreen; encrypted-media';
-      /* No allow-popups or allow-top-navigation: sites cannot open tabs or leave the desktop. */
+      frame.allow = 'fullscreen; encrypted-media; autoplay';
       frame.sandbox = 'allow-scripts allow-same-origin allow-forms';
       frame.src = player || url;
       t.view.append(make('div', 'hint', 'Blank or refused? This site does not allow being shown inside another page.'), frame);
@@ -124,8 +123,8 @@ function openBrowser(start) {
       catch { t.label.textContent = 'Error'; t.view.append(make('div', 'page', 'That address is not valid.')); return; }
       t.label.textContent = host.replace(/^www\./, '');
       const frame = make('iframe');
-      frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups';
-      frame.allow = 'fullscreen; clipboard-read; clipboard-write';
+      frame.allow = 'fullscreen; autoplay; encrypted-media; clipboard-read; clipboard-write; microphone; camera; picture-in-picture';
+      frame.referrerPolicy = 'no-referrer';
       frame.src = __uv$config.prefix + __uv$config.encodeUrl(url);
       let first = true;
       frame.onload = () => {
@@ -190,129 +189,127 @@ function openBrowser(start) {
       page.innerHTML = '<h1>&gt;_ arch browser</h1><input placeholder="Search the web…"><div class="links"></div><p class="note">Powered by Ultraviolet + Wisp/EpoxyTransport.</p>';
       $('input', page).onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) go('search:' + e.target.value.trim()); };
       [['Arch (local)', 'https://archlinux.org'],
-       ['Wiki (local)', 'https://wiki.archlinux.org'],
+       ['Wiki (local)', 'https://archlinux.org'],
        ['Local sites', 'https://start.local'],
        ['YouTube', 'https://youtube.com'],
        ['TikTok', 'https://tiktok.com'],
        ['GitHub', 'https://github.com'],
-       ['Hacker News', 'https://news.ycombinator.com'],
-       ['Wikipedia', 'https://en.wikipedia.org/wiki/Main_Page'],
-       ['About Arch', 'https://en.wikipedia.org/wiki/Arch_Linux'],
-       ['Map', 'https://www.openstreetmap.org/export/embed.html'],
-       ['Example', 'https://example.com']].filter(([, url]) => ONLINE || local(url)).forEach(([name, url]) => {
-        const b = make('button', '', name);
-        b.onclick = () => go(url);
-        $('.links', page).append(b);
-      });
-      if (!ONLINE) {
-        $('input', page).remove();
-        $('.note', page).textContent = 'Network is off, so only local sites are available. Turn it on in Settings.';
-      }
-      view.append(page);
-    }
-    async function search(t, query) {
-      const q = query.trim();
-      t.label.textContent = q || 'Search';
-      const page = make('div', 'page');
-      const form = make('form', 'search-form');
-      const input = make('input');
-      input.value = q;
-      input.placeholder = 'Search the web…';
-      input.setAttribute('aria-label', 'Search query');
-      const submit = make('button', 'result', 'Search again');
-      submit.type = 'submit';
-      form.append(input, submit);
-      const engines = make('div', 'links');
-      [
-        ['DuckDuckGo', 'https://duckduckgo.com/?q='],
-        ['Google', 'https://www.google.com/search?q='],
-        ['Bing', 'https://www.bing.com/search?q='],
-        ['Brave', 'https://search.brave.com/search?q=']
-      ].forEach(([name, base]) => {
-        const b = make('button', '', name);
-        b.onclick = () => go(base + encodeURIComponent(input.value.trim()));
-        engines.append(b);
-      });
-      const status = make('p', 'note', 'Searching multiple sources…');
-      const results = make('div');
-      page.append(make('h1', '', 'Search results'), form, engines, status, results);
-      t.view.append(page);
-      form.onsubmit = e => {
-        e.preventDefault();
-        if (input.value.trim()) go('search:' + input.value.trim());
-      };
-
-      const addResult = (source, heading, description, url) => {
-        if (!heading || !url) return;
-        const b = make('button', 'result');
-        b.append(make('b', '', '[' + source + '] ' + heading));
-        if (description) b.append(make('span', 'note', description));
-        b.onclick = () => go(url);
-        results.append(b);
-      };
-      const clean = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!q) { status.textContent = 'Type something to search.'; return; }
-
-      const tasks = [
-        (async () => {
-          const u = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1';
-          const d = await (await fetch(u)).json();
-          if (d.AbstractText) addResult('DuckDuckGo', d.Heading || q, d.AbstractText, d.AbstractURL || 'https://duckduckgo.com/?q=' + encodeURIComponent(q));
-          const found = [];
-          const collect = a => (a || []).forEach(x => x.Topics ? collect(x.Topics) : x.Text && x.FirstURL && found.push(x));
-          collect(d.RelatedTopics);
-          found.slice(0, 8).forEach(x => addResult('DuckDuckGo', clean(x.Text).slice(0, 110), clean(x.Text), x.FirstURL));
-        })(),
-        (async () => {
-          const u = 'https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=6&srsearch=' + encodeURIComponent(q);
-          const d = await (await fetch(u)).json();
-          (d.query?.search || []).forEach(x => {
-            const snippet = new DOMParser().parseFromString(x.snippet || '', 'text/html').body.textContent;
-            addResult('Wikipedia', x.title, snippet, 'https://en.wikipedia.org/wiki/' + encodeURIComponent(x.title.replace(/ /g, '_')));
-          });
-        })(),
-        (async () => {
-          const u = 'https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=6&q=' + encodeURIComponent(q);
-          const d = await (await fetch(u)).json();
-          (d.items || []).forEach(x => addResult('Stack Overflow', x.title, 'Score: ' + x.score + ' · Answers: ' + x.answer_count, x.link));
-        })(),
-        (async () => {
-          const u = 'https://hn.algolia.com/api/v1/search?query=' + encodeURIComponent(q) + '&tags=story';
-          const d = await (await fetch(u)).json();
-          (d.hits || []).slice(0, 6).forEach(x => addResult('Hacker News', x.title, 'Points: ' + (x.points || 0) + ' · Comments: ' + (x.num_comments || 0), x.url || x.story_url));
-        })(),
-        (async () => {
-          const u = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&limit=5';
-          const d = await (await fetch(u)).json();
-          (d.docs || []).forEach(x => addResult('Open Library', x.title, 'Book · ' + (x.author_name || []).slice(0, 2).join(', '), 'https://openlibrary.org' + x.key));
-        })()
-      ];
-      const settled = await Promise.allSettled(tasks);
-      const failed = settled.filter(x => x.status === 'rejected').length;
-      status.textContent = results.children.length
-        ? 'Results from multiple sources. Use a search-engine shortcut above for full web-wide results.'
-        : 'No results returned by the connected sources. Try DuckDuckGo, Google, Bing, or Brave above.';
-      if (failed) page.append(make('p', 'note', failed + ' source(s) could not be reached; some services block cross-origin requests.'));
-    }
-
-    address.onkeydown = e => { if (e.key === 'Enter') go(address.value); };
-    back.onclick = () => { if (current.pos > 0) { current.pos--; render(current); } };
-    fwd.onclick = () => { if (current.pos < current.history.length - 1) { current.pos++; render(current); } };
-    reload.onclick = () => render(current);
-    home.onclick = () => go('home');
-    plus.onclick = () => newTab();
-    star.onclick = () => {
-      const url = current.history[current.pos];
-      if (url === 'home' || url.startsWith('browser:')) return;
-      const list = store.get('arch-bookmarks');
-      store.set('arch-bookmarks', list.includes(url) ? list.filter(u => u !== url) : [...list, url]);
-      star.textContent = list.includes(url) ? '☆' : '★';
-    };
-    marks.onclick = () => go('browser:bookmarks');
-    hist.onclick = () => go('browser:history');
-    const setZoom = step => { zoom = Math.min(2, Math.max(0.6, zoom + step)); views.style.zoom = zoom; };
-    zoomOut.onclick = () => setZoom(-0.1);
-    zoomIn.onclick = () => setZoom(0.1);
-    newTab(start);
-  });
+       ['Hacker News', 'https://ycombinator.com'],
+       ['Wikipedia', 'https://wikipedia.org'],
+       ['About Arch', 'https://wikipedia.org'],
+       ['Map', 'https://openstreetmap.org'],
+Use code with caution.
+['Example', 'https://example.com']].filter(([, url]) => ONLINE || local(url)).forEach(([name, url]) => {
+const b = make('button', '', name);
+b.onclick = () => go(url);
+$('.links', page).append(b);
+});
+if (!ONLINE) {
+$('input', page).remove();
+$('.note', page).textContent = 'Network is off, so only local sites are available. Turn it on in Settings.';
+}
+view.append(page);
+}
+async function search(t, query) {
+const q = query.trim();
+t.label.textContent = q || 'Search';
+const page = make('div', 'page');
+const form = make('form', 'search-form');
+const input = make('input');
+input.value = q;
+input.placeholder = 'Search the web…';
+input.setAttribute('aria-label', 'Search query');
+const submit = make('button', 'result', 'Search again');
+submit.type = 'submit';
+form.append(input, submit);
+const engines = make('div', 'links');
+[
+['DuckDuckGo', 'duckduckgo.com'],
+['Google', 'google.com'],
+['Bing', 'bing.com'],
+['Brave', 'brave.com']
+].forEach(([name, base]) => {
+const b = make('button', '', name);
+b.onclick = () => go(base + encodeURIComponent(input.value.trim()));
+engines.append(b);
+});
+const status = make('p', 'note', 'Searching multiple sources…');
+const results = make('div');
+page.append(make('h1', '', 'Search results'), form, engines, status, results);
+t.view.append(page);
+form.onsubmit = e => {
+e.preventDefault();
+if (input.value.trim()) go('search:' + input.value.trim());
+};
+const addResult = (source, heading, description, url) => {
+if (!heading || !url) return;
+const b = make('button', 'result');
+b.append(make('b', '', '[' + source + '] ' + heading));
+if (description) b.append(make('span', 'note', description));
+b.onclick = () => go(url);
+results.append(b);
+};
+const clean = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+if (!q) { status.textContent = 'Type something to search.'; return; }
+const tasks = [
+(async () => {
+const u = 'duckduckgo.com' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1';
+const d = await (await fetch(u)).json();
+if (d.AbstractText) addResult('DuckDuckGo', d.Heading || q, d.AbstractText, d.AbstractURL || 'duckduckgo.com' + encodeURIComponent(q));
+const found = [];
+const collect = a => (a || []).forEach(x => x.Topics ? collect(x.Topics) : x.Text && x.FirstURL && found.push(x));
+collect(d.RelatedTopics);
+found.slice(0, 8).forEach(x => addResult('DuckDuckGo', clean(x.Text).slice(0, 110), clean(x.Text), x.FirstURL));
+})(),
+(async () => {
+const u = 'wikipedia.org' + encodeURIComponent(q);
+const d = await (await fetch(u)).json();
+(d.query?.search || []).forEach(x => {
+const snippet = new DOMParser().parseFromString(x.snippet || '', 'text/html').body.textContent;
+addResult('Wikipedia', x.title, snippet, 'wikipedia.org' + encodeURIComponent(x.title.replace(/ /g, '_')));
+});
+})(),
+(async () => {
+const u = 'stackexchange.com' + encodeURIComponent(q);
+const d = await (await fetch(u)).json();
+(d.items || []).forEach(x => addResult('Stack Overflow', x.title, 'Score: ' + x.score + ' · Answers: ' + x.answer_count, x.link));
+})(),
+(async () => {
+const u = 'algolia.com' + encodeURIComponent(q) + '&tags=story';
+const d = await (await fetch(u)).json();
+(d.hits || []).slice(0, 6).forEach(x => addResult('Hacker News', x.title, 'Points: ' + (x.points || 0) + ' · Comments: ' + (x.num_comments || 0), x.url || x.story_url));
+})(),
+(async () => {
+const u = 'openlibrary.org' + encodeURIComponent(q) + '&limit=5';
+const d = await (await fetch(u)).json();
+(d.docs || []).forEach(x => addResult('Open Library', x.title, 'Book · ' + (x.author_name || []).slice(0, 2).join(', '), 'https://openlibrary.org' + x.key));
+})()
+];
+const settled = await Promise.allSettled(tasks);
+const failed = settled.filter(x => x.status === 'rejected').length;
+status.textContent = results.children.length
+? 'Results from multiple sources. Use a search-engine shortcut above for full web-wide results.'
+: 'No results returned by the connected sources. Try DuckDuckGo, Google, Bing, or Brave above.';
+if (failed) page.append(make('p', 'note', failed + ' source(s) could not be reached; some services block cross-origin requests.'));
+}
+address.onkeydown = e => { if (e.key === 'Enter') go(address.value); };
+back.onclick = () => { if (current.pos > 0) { current.pos--; render(current); } };
+fwd.onclick = () => { if (current.pos < current.history.length - 1) { current.pos++; render(current); } };
+reload.onclick = () => render(current);
+home.onclick = () => go('home');
+plus.onclick = () => newTab();
+star.onclick = () => {
+const url = current.history[current.pos];
+if (url === 'home' || url.startsWith('browser:')) return;
+const list = store.get('arch-bookmarks');
+store.set('arch-bookmarks', list.includes(url) ? list.filter(u => u !== url) : [...list, url]);
+star.textContent = list.includes(url) ? '☆' : '★';
+};
+marks.onclick = () => go('browser:bookmarks');
+hist.onclick = () => go('browser:history');
+const setZoom = step => { zoom = Math.min(2, Math.max(0.6, zoom + step)); views.style.zoom = zoom; };
+zoomOut.onclick = () => setZoom(-0.1);
+zoomIn.onclick = () => setZoom(0.1);
+newTab(start);
+});
 }
