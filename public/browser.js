@@ -13,8 +13,6 @@ function local(url) {
   } catch { return null; }
 }
 
-
-
 /* returns the YouTube player address for a video link, or null */
 function video(u) {
   const host = u.hostname.replace(/^(www|m)\./, '');
@@ -94,9 +92,9 @@ function openBrowser(start) {
       if (url.startsWith('search:')) return search(t, url.slice(7));
       if (url === 'browser:bookmarks') return listPage(t, 'Bookmarks', 'arch-bookmarks');
       if (url === 'browser:history') return listPage(t, 'History', 'arch-history');
-      // real websites go through the proxy; .local sites and the video players do not
+      // real websites go through Ultraviolet + Wisp/Epoxy; .local sites do not
       const here = local(url);
-      if (PROXY_ON && !(here && here[0].endsWith('.local')) && !/^https?:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|tiktok\.com)([\/?#]|$)/i.test(url))
+      if (PROXY_ON && !(here && here[0].endsWith('.local')))
         return proxyPage(t, url);
       const draw = viewer(url);
       if (draw) {
@@ -126,18 +124,17 @@ function openBrowser(start) {
       catch { t.label.textContent = 'Error'; t.view.append(make('div', 'page', 'That address is not valid.')); return; }
       t.label.textContent = host.replace(/^www\./, '');
       const frame = make('iframe');
-      frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-presentation';
-      frame.allow = 'fullscreen';
-      frame.src = '/~/' + encodeURIComponent(url);
+      frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups';
+      frame.allow = 'fullscreen; clipboard-read; clipboard-write';
+      frame.src = __uv$config.prefix + __uv$config.encodeUrl(url);
       let first = true;
-      frame.onload = () => {            // keep the address bar in step with the page
+      frame.onload = () => {
         let real;
         try {
           const at = frame.contentWindow.location;
-          if (!at.pathname.startsWith('/~/')) return;
-          real = new URL(decodeURIComponent(at.pathname.slice(3)));
-          if (at.search) real.search = at.search;
-          if (at.hash) real.hash = at.hash;
+          if (!at.pathname.startsWith(__uv$config.prefix)) return;
+          const decoded = __uv$config.decodeUrl(at.pathname.slice(__uv$config.prefix.length));
+          real = new URL(decoded);
         } catch { return; }
         t.label.textContent = frame.contentDocument.title || real.hostname;
         if (real.href !== t.history[t.pos]) {
@@ -190,7 +187,7 @@ function openBrowser(start) {
     }
     function homePage(view) {
       const page = make('div', 'page');
-      page.innerHTML = '<h1>&gt;_ arch browser</h1><input placeholder="Search the web…"><div class="links"></div><p class="note">Some sites (Google, GitHub, Reddit and many others) refuse to load inside another page. Those will show up blank or with an error.</p>';
+      page.innerHTML = '<h1>&gt;_ arch browser</h1><input placeholder="Search the web…"><div class="links"></div><p class="note">Powered by Ultraviolet + Wisp/EpoxyTransport.</p>';
       $('input', page).onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) go('search:' + e.target.value.trim()); };
       [['Arch (local)', 'https://archlinux.org'],
        ['Wiki (local)', 'https://wiki.archlinux.org'],
@@ -319,4 +316,3 @@ function openBrowser(start) {
     newTab(start);
   });
 }
-
