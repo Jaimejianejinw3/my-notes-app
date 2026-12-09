@@ -27,7 +27,7 @@ function passwordOk(req) {
 
 const app = express();
 
-// Keep your optional PROXY_PASSWORD protection
+// Keep optional PROXY_PASSWORD protection
 app.use((req, res, next) => {
   if (PASSWORD && !passwordOk(req)) {
     res.writeHead(401, { 'www-authenticate': 'Basic realm="proxy"' });
@@ -37,13 +37,14 @@ app.use((req, res, next) => {
 });
 
 app.get('/proxy-ping', (req, res) => res.end('arch-proxy'));
+app.get('/sw.js', (req, res) => res.sendFile(path.join(__dirname, 'sw.js')));
 
 // Serve Ultraviolet, EpoxyTransport, and Bare-Mux assets
 app.use('/uv/', express.static(uvPath));
 app.use('/epoxy/', express.static(epoxyPath));
 app.use('/baremux/', express.static(baremuxPath));
 
-// Serve your custom desktop and root files
+// Serve your custom desktop
 app.use(express.static(path.join(__dirname, 'public')));
 
 const server = http.createServer(app);
