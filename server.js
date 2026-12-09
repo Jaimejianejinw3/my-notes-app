@@ -39,6 +39,20 @@ app.use((req, res, next) => {
 app.get('/proxy-ping', (req, res) => res.end('arch-proxy'));
 app.get('/sw.js', (req, res) => res.sendFile(path.join(__dirname, 'sw.js')));
 
+// Universal override so Ultraviolet always uses /uv/service/ and finds its bundle/client scripts
+app.get('/uv/uv.config.js', (req, res) => {
+  res.type('application/javascript').send(`self.__uv$config = {
+    prefix: '/uv/service/',
+    encodeUrl: Ultraviolet.codec.xor.encode,
+    decodeUrl: Ultraviolet.codec.xor.decode,
+    handler: '/uv/uv.handler.js',
+    client: '/uv/uv.client.js',
+    bundle: '/uv/uv.bundle.js',
+    config: '/uv/uv.config.js',
+    sw: '/uv/uv.sw.js',
+  };`);
+});
+
 // Serve Ultraviolet, EpoxyTransport, and Bare-Mux assets
 app.use('/uv/', express.static(uvPath));
 app.use('/epoxy/', express.static(epoxyPath));
