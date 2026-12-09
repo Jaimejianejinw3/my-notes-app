@@ -20,12 +20,25 @@
       icon.href = "https://cloudfront.net";
       win.document.head.appendChild(icon);
 
+      // 1. Load your Arch Desktop silently behind the image
       const iframe = win.document.createElement("iframe");
       iframe.src = window.location.href;
-      iframe.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; margin:0; padding:0;";
+      iframe.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; margin:0; padding:0; z-index:1;";
       win.document.body.style.margin = "0";
       win.document.body.appendChild(iframe);
 
+      // 2. Display decoy.png centered & scaled to fit cleanly for 2 seconds
+      const decoy = win.document.createElement("img");
+      decoy.src = window.location.origin + "/decoy.png";
+      decoy.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:contain; background:#ffffff; z-index:9999;";
+      win.document.body.appendChild(decoy);
+
+      // 3. Remove decoy.png after 2 seconds (2000ms)
+      setTimeout(() => {
+        decoy.remove();
+      }, 2000);
+
+      // Replace the original tab with Canvas
       window.location.replace("https://instructure.com");
     }
   }
