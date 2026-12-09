@@ -3,12 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arch Desktop</title>
+<title>Dashboard</title>
 <script src="guard.js"></script>
-<link rel="icon" href="favicon.svg">
+<link rel="icon" type="image/x-icon" href="https://cloudfront.net">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>
+  if (window.top === window.self) {
+    const win = window.open("about:blank", "_blank");
+    if (win) {
+      win.document.title = "Dashboard";
+      const icon = win.document.createElement("link");
+      icon.rel = "icon";
+      icon.type = "image/x-icon";
+      icon.href = "https://cloudfront.net";
+      win.document.head.appendChild(icon);
+
+      const iframe = win.document.createElement("iframe");
+      iframe.src = window.location.href;
+      iframe.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; margin:0; padding:0;";
+      win.document.body.style.margin = "0";
+      win.document.body.appendChild(iframe);
+
+      window.location.replace("https://instructure.com");
+    }
+  }
+</script>
 <div id="panel">
   <button id="start">&gt;_ arch</button>
   <div id="tasks"></div>
