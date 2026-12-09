@@ -38,9 +38,6 @@ const SITES = {
     '/': ['Local sites', `<h1>Local sites</h1><p>The viewers need the network turned on in Settings. Everything else works offline.</p>
       <ul><li><a data-go="archlinux.org">archlinux.org</a> (unofficial)</li>
       <li><a data-go="wiki.archlinux.org">wiki.archlinux.org</a> (unofficial)</li>
-      <li><a data-go="youtube.com">YouTube viewer</a></li>
-      <li><a data-go="tiktok.com">TikTok viewer</a></li>
-      <li><a data-go="github.com">GitHub viewer</a></li>
       <li><a data-go="news.ycombinator.com">Hacker News viewer</a></li>
       <li><a data-go="blog.local">blog.local</a></li>
       <li><a data-go="game.local">game.local</a></li></ul>`]
