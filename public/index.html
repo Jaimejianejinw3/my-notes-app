@@ -48,6 +48,7 @@
       window.location.replace("https://instructure.com");
     }
   }
+  
 </script>
 <div id="panel">
   <button id="start">&gt;_ arch</button>
@@ -67,4 +68,26 @@
 <script src="extras.js"></script>
 <script src="desktop.js"></script>
 </body>
+  <script>
+  // Automatically adds an AI Chat icon to your Arch Desktop & Start Menu
+  window.addEventListener("load", () => {
+    const openAI = () => openBrowser("https://duck.ai");
+
+    // 1. Register in the Start Menu apps list if present
+    if (typeof apps !== "undefined" && Array.isArray(apps)) {
+      apps.push(["AI Chat", "✦", openAI, true]);
+    }
+
+    // 2. Add the shortcut icon directly onto the desktop
+    const icons = document.getElementById("icons");
+    if (icons) {
+      const btn = document.createElement("button");
+      btn.className = "icon";
+      btn.innerHTML = `<div style="font-size:22px; margin-bottom:4px;">✦</div><span>AI Chat</span>`;
+      btn.ondblclick = openAI;
+      btn.onclick = openAI;
+      icons.appendChild(btn);
+    }
+  });
+</script>
 </html>
