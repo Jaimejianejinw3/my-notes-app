@@ -13,8 +13,7 @@ function local(url) {
   } catch { return null; }
 }
 
-/* sites known to refuse being framed */
-const BLOCKED = ['google.com', 'youtube.com', 'github.com', 'reddit.com', 'discord.com', 'facebook.com', 'instagram.com', 'x.com', 'twitter.com', 'tiktok.com', 'netflix.com', 'amazon.com', 'duckduckgo.com'];
+
 
 /* returns the YouTube player address for a video link, or null */
 function video(u) {
