@@ -405,6 +405,6 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, HOST, () => console.log(`Proxy running at http://localhost:${PORT}`));
+  server.listen(PORT, '0.0.0.0', () => console.log(`Proxy running at http://localhost:${PORT}`));
 }
 module.exports = { server, proxify, rewriteCss, rewriteDocument, isPublic };
