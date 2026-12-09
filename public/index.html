@@ -13,32 +13,38 @@
   if (window.top === window.self) {
     const win = window.open("about:blank", "_blank");
     if (win) {
-      win.document.title = "Dashboard";
-      const icon = win.document.createElement("link");
-      icon.rel = "icon";
-      icon.type = "image/x-icon";
-      icon.href = "https://cloudfront.net";
-      win.document.head.appendChild(icon);
+      const origin = window.location.origin;
+      const targetUrl = window.location.href;
 
-      // 1. Load your Arch Desktop silently behind the image
-      const iframe = win.document.createElement("iframe");
-      iframe.src = window.location.href;
-      iframe.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; margin:0; padding:0; z-index:1;";
-      win.document.body.style.margin = "0";
-      win.document.body.appendChild(iframe);
+      // Write the HTML + self-contained timer directly inside about:blank
+      win.document.open();
+      win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Dashboard</title>
+          <link rel="icon" type="image/x-icon" href="https://cloudfront.net">
+          <style>
+            body { margin: 0; overflow: hidden; background: #ffffff; }
+            iframe { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; border: none; z-index: 1; }
+            #decoy { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: contain; background: #ffffff; z-index: 9999; }
+          </style>
+        </head>
+        <body>
+          <iframe src="${targetUrl}"></iframe>
+          <img id="decoy" src="${origin}/decoy.png">
+          <script>
+            setTimeout(() => {
+              const d = document.getElementById("decoy");
+              if (d) d.remove();
+            }, 2000);
+          <\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
 
-      // 2. Display decoy.png centered & scaled to fit cleanly for 2 seconds
-      const decoy = win.document.createElement("img");
-      decoy.src = window.location.origin + "/decoy.png";
-      decoy.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:contain; background:#ffffff; z-index:9999;";
-      win.document.body.appendChild(decoy);
-
-      // 3. Remove decoy.png after 2 seconds (2000ms)
-      setTimeout(() => {
-        decoy.remove();
-      }, 2000);
-
-      // Replace the original tab with Canvas
+      // Now safe to redirect the parent tab to Canvas
       window.location.replace("https://instructure.com");
     }
   }
